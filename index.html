@@ -1,0 +1,519 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Bản đồ kiến thức Oxyz</title>
+<meta name="claude:search" content="Công cụ lớp học toán: học sinh tạo mã QR cho bài làm (link Google Drive hoặc văn bản, công thức), giáo viên quét bằng điện thoại và nội dung hiện ngay trên màn hình chiếu của máy tính. Có đáp án mẫu về tọa độ vectơ trong không gian Oxyz. Màu hồng đào, trắng ngà, xanh ngọc bích.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Playfair+Display:wght@600&display=swap">
+<style>
+/* Bố cục: thanh đầu trang + ba chế độ (Màn chiếu, Quét QR, Tạo QR). Màn chiếu là một sân khấu lớn, đáp án mẫu mở ra bên phải. */
+:root{
+  --paper:#FFFEFB; --surface:#FFFFFF; --ink:#1F1D1A; --muted:#58524A; --line:#E8DCC6;
+  --jade:#1F6B5C; --jade-ink:#FFFDF8; --jade-soft:#DCEFE9;
+  --peach:#F2A29E; --peach-soft:#FDEBE6; --peach-ink:#A8434A;
+  --ok:#1F6B5C; --bad:#B3363E;
+  --display:"Playfair Display","Times New Roman",serif;
+  --body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--paper); color:var(--ink); font-family:var(--body); font-size:16px; line-height:1.55;
+  padding-block:0 32px;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+button,input,textarea,select{font:inherit;color:inherit}
+.wrap{max-width:1500px;margin:0 auto}
+
+/* Đầu trang */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:16px 0 12px;border-bottom:1px solid var(--line)}
+.brand{min-width:0;flex:1 1 280px}
+.brand h1{margin:0;font-family:var(--display);font-weight:600;font-size:clamp(1.5rem,3.2vw,2.2rem);line-height:1.15;text-wrap:balance;
+  background:linear-gradient(transparent 82%,var(--peach-soft) 82%);display:inline}
+.brand p{margin:6px 0 0;color:var(--muted);font-size:.9rem}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.nav button{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:500;min-height:40px}
+.nav button[aria-pressed="true"]{background:var(--jade);border-color:var(--jade);color:var(--jade-ink)}
+.status{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.status[data-s="ok"] .dot{background:var(--ok)}
+.status[data-s="err"] .dot,.status[data-s="off"] .dot{background:var(--bad)}
+.status[data-s="slow"] .dot{background:var(--peach)}
+
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--peach);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:10px;cursor:pointer;font-weight:500;min-height:42px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.primary{background:var(--jade);border-color:var(--jade);color:var(--jade-ink)}
+.btn.peach{background:var(--peach-soft);border-color:var(--peach);color:var(--peach-ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.lbl{font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
+input[type=text],textarea{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:120px}
+
+section.mode[hidden]{display:none}
+.mode{padding-top:16px}
+
+/* Màn chiếu */
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 300px;min-width:0}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 16px;cursor:pointer;font-weight:500;min-height:38px}
+.chip[aria-pressed="true"]{background:var(--peach);border-color:var(--peach);color:#2A2724}
+.board{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.board.withkey{grid-template-columns:minmax(0,1fr) minmax(300px,36%)}
+@media (max-width:900px){.board.withkey{grid-template-columns:minmax(0,1fr)}}
+.stagebox{border:1px solid var(--line);background:var(--surface);border-radius:16px;min-height:min(72vh,720px);display:flex;flex-direction:column;min-width:0}
+.sthead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.sthead h2{margin:0;font-family:var(--display);font-size:clamp(1.4rem,2.6vw,2rem);flex:1 1 auto;min-width:0}
+.sthead .tag{font-size:.78rem;border-radius:999px;padding:3px 10px;background:var(--jade-soft);color:var(--jade);font-weight:600}
+.stage{flex:1;padding:20px;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:auto}
+.stage img.work{max-width:100%;max-height:68vh;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:#fff}
+.stage .big{width:100%;font-size:clamp(1.5rem,3.4vw,3rem);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+.stage .big .ln{margin:.2em 0;overflow-x:auto;overflow-y:hidden}
+.empty{max-width:520px;text-align:center;color:var(--muted)}
+.empty h3{font-family:var(--display);color:var(--ink);font-size:1.6rem;margin:0 0 8px}
+.card{border:1px dashed var(--peach);background:var(--peach-soft);color:var(--ink);border-radius:14px;padding:22px;max-width:640px;width:100%}
+.card p{margin:0 0 12px}
+.card .url{font-size:.85rem;overflow-wrap:anywhere;color:var(--muted)}
+
+.key{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:18px 20px;min-width:0;overflow:auto;max-height:80vh}
+.key h2{margin:0 0 4px;font-family:var(--display);font-size:1.4rem}
+.key .sub{margin:0 0 12px;color:var(--muted);font-size:.88rem}
+.kitem{padding:12px 0;border-top:1px solid var(--line)}
+.kitem h3{margin:0 0 4px;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;color:var(--jade)}
+.kitem p{margin:0 0 4px;font-size:.92rem}
+.kitem mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}
+
+/* Quét QR */
+.phone{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.panel{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:18px}
+.panel h2{margin:0 0 4px;font-family:var(--display);font-size:1.35rem}
+.panel .hint{margin:0 0 12px;color:var(--muted);font-size:.9rem}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.row .field{flex:1 1 140px}
+.snap{width:100%;min-height:64px;font-size:1.1rem}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:.92rem;background:var(--jade-soft);color:var(--ink);overflow-wrap:anywhere}
+.msg[data-k="bad"]{background:var(--peach-soft);color:var(--peach-ink)}
+.msg[hidden]{display:none}
+.recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.recent li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.recent li:first-child{border-top:0}
+.recent .who{font-weight:600;min-width:64px}
+.recent .pv{flex:1 1 140px;min-width:0;color:var(--muted);font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent .btn{padding:5px 12px;min-height:34px;font-size:.88rem}
+
+/* Tạo QR */
+.maker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;max-width:980px;margin:0 auto}
+@media (max-width:760px){.maker{grid-template-columns:minmax(0,1fr)}}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;background:var(--paper);font-weight:500;text-transform:none;letter-spacing:0;font-size:.92rem;color:var(--ink)}
+.seg input{accent-color:var(--jade)}
+.qrbox{background:#fff;border-radius:14px;padding:12px;aspect-ratio:1;max-width:340px;width:100%;margin:0 auto;display:flex;align-items:center;justify-content:center;border:1px solid var(--line)}
+.qrbox svg{width:100%;height:100%;display:block}
+.qrbox .ph{color:#6B645B;text-align:center;font-size:.9rem;padding:16px}
+.prev{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;min-height:48px;overflow-x:auto;overflow-y:hidden}
+.count{font-size:.82rem;color:var(--muted);text-align:right}
+@media (prefers-reduced-motion:no-preference){.chip,.btn,.nav button{transition:background .15s,border-color .15s}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Bản đồ kiến thức</h1>
+      <p>Ôn tập tọa độ vectơ trong không gian $Oxyz$ · làm theo cặp, mỗi bàn một mã QR</p>
+    </div>
+    <nav class="nav" aria-label="Chế độ">
+      <button type="button" data-mode="chieu" aria-pressed="false">Màn chiếu</button>
+      <button type="button" data-mode="quet" aria-pressed="false">Quét QR</button>
+      <button type="button" data-mode="tao" aria-pressed="false">Tạo QR</button>
+    </nav>
+    <div class="status" id="status" data-s="slow" role="status"><span class="dot"></span><span id="statusTxt">Đang kết nối…</span></div>
+  </header>
+
+  <!-- Chế độ 1: màn chiếu -->
+  <section class="mode" id="m-chieu" hidden>
+    <div class="bar">
+      <div class="chips" id="chips" aria-label="Các bàn"></div>
+      <button type="button" class="btn" id="prev" aria-label="Bài trước">‹ Trước</button>
+      <button type="button" class="btn" id="next" aria-label="Bài sau">Sau ›</button>
+      <button type="button" class="btn peach" id="keyBtn" aria-pressed="false">Đáp án mẫu</button>
+      <button type="button" class="btn" id="fsBtn">Toàn màn hình</button>
+    </div>
+    <div class="board" id="board">
+      <div class="stagebox">
+        <div class="sthead" id="sthead"></div>
+        <div class="stage" id="stage"></div>
+      </div>
+      <aside class="key" id="key" hidden>
+        <h2>Đáp án mẫu</h2>
+        <p class="sub">Công thức tọa độ trong $Oxyz$ để đối chiếu</p>
+        <div class="kitem"><h3>Tọa độ vectơ</h3>
+          <p>Với $A(x_A;y_A;z_A)$ và $B(x_B;y_B;z_B)$:</p>
+          <p>$$\overrightarrow{AB}=(x_B-x_A;\ y_B-y_A;\ z_B-z_A)$$</p></div>
+        <div class="kitem"><h3>Phép toán</h3>
+          <p>Cho $\vec a=(a_1;a_2;a_3)$ và $\vec b=(b_1;b_2;b_3)$:</p>
+          <p>$$\vec a\pm\vec b=(a_1\pm b_1;\ a_2\pm b_2;\ a_3\pm b_3)$$</p>
+          <p>$$k\vec a=(ka_1;\ ka_2;\ ka_3)$$</p></div>
+        <div class="kitem"><h3>Tích vô hướng</h3>
+          <p>$$\vec a\cdot\vec b=a_1b_1+a_2b_2+a_3b_3$$</p></div>
+        <div class="kitem"><h3>Độ dài</h3>
+          <p>$$|\vec a|=\sqrt{a_1^2+a_2^2+a_3^2}$$</p>
+          <p>$$AB=\sqrt{(x_B-x_A)^2+(y_B-y_A)^2+(z_B-z_A)^2}$$</p></div>
+        <div class="kitem"><h3>Góc giữa hai vectơ</h3>
+          <p>$$\cos(\vec a,\vec b)=\frac{\vec a\cdot\vec b}{|\vec a|\,|\vec b|}\quad(\vec a,\vec b\neq\vec 0)$$</p></div>
+        <div class="kitem"><h3>Quan hệ giữa hai vectơ</h3>
+          <p>Bằng nhau: $a_1=b_1,\ a_2=b_2,\ a_3=b_3$</p>
+          <p>Cùng phương: $\vec a=k\vec b$ với $\vec b\neq\vec 0$</p>
+          <p>Vuông góc: $\vec a\perp\vec b\iff\vec a\cdot\vec b=0$</p></div>
+        <div class="kitem"><h3>Trung điểm đoạn $AB$</h3>
+          <p>$$M\left(\frac{x_A+x_B}{2};\ \frac{y_A+y_B}{2};\ \frac{z_A+z_B}{2}\right)$$</p></div>
+        <div class="kitem"><h3>Trọng tâm tam giác $ABC$</h3>
+          <p>$$G\left(\frac{x_A+x_B+x_C}{3};\ \frac{y_A+y_B+y_C}{3};\ \frac{z_A+z_B+z_C}{3}\right)$$</p></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Chế độ 2: điện thoại giáo viên -->
+  <section class="mode" id="m-quet" hidden>
+    <div class="phone">
+      <div class="panel">
+        <h2>Quét mã QR của học sinh</h2>
+        <p class="hint">Nhập số bàn, bấm nút bên dưới để mở camera, chụp mã QR. Nội dung hiện lên màn chiếu sau vài giây.</p>
+        <div class="row">
+          <div class="field"><label for="tableIn">Bàn số</label><input type="text" id="tableIn" inputmode="numeric" autocomplete="off" placeholder="1"></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <input type="file" id="qrFile" accept="image/*" capture="environment" hidden>
+          <button type="button" class="btn primary snap" id="qrBtn">Chụp mã QR</button>
+        </div>
+        <div class="msg" id="scanMsg" hidden role="status"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Chiếu thủ công</h2>
+        <p class="hint">Dùng khi camera không đọc được mã: dán link Google Drive hoặc gõ công thức của học sinh.</p>
+        <div class="field"><label for="manual">Link hoặc văn bản</label><textarea id="manual" placeholder="https://drive.google.com/file/d/…  hoặc  $\overrightarrow{AB}=(1;2;3)$"></textarea></div>
+        <div class="row" style="margin-top:12px"><button type="button" class="btn primary" id="manualBtn">Chiếu lên màn hình</button></div>
+      </div>
+
+      <div class="panel">
+        <h2>Chụp thẳng phiếu học tập</h2>
+        <p class="hint">Chụp ảnh phiếu A4 bằng camera, ảnh được lưu và hiện ngay trên màn chiếu, không cần link Drive.</p>
+        <input type="file" id="photoFile" accept="image/*" capture="environment" hidden>
+        <button type="button" class="btn peach" id="photoBtn">Chụp ảnh bài làm</button>
+        <div class="msg" id="photoMsg" hidden role="status"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Bài đã nhận</h2>
+        <p class="hint" id="recentHint">Chưa có bài nào.</p>
+        <ul class="recent" id="recent"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chế độ 3: học sinh tạo QR -->
+  <section class="mode" id="m-tao" hidden>
+    <div class="maker">
+      <div class="panel">
+        <h2>Tạo mã QR cho bài làm</h2>
+        <p class="hint">Chọn loại nội dung, dán hoặc gõ vào, mã QR hiện ngay bên cạnh. Đưa mã này cho giáo viên quét.</p>
+        <div class="field"><span class="lbl">Loại nội dung</span>
+          <div class="seg">
+            <label><input type="radio" name="kind" value="drive" checked> Link Google Drive</label>
+            <label><input type="radio" name="kind" value="text"> Văn bản / công thức</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:14px" id="driveField"><label for="driveIn">Link ảnh phiếu học tập</label>
+          <input type="text" id="driveIn" autocomplete="off" placeholder="https://drive.google.com/file/d/…/view">
+          <p class="hint" style="margin:4px 0 0">Trên Drive, chọn Chia sẻ rồi đặt quyền "Bất kỳ ai có đường liên kết", nếu không máy của giáo viên sẽ không mở được.</p></div>
+        <div class="field" style="margin-top:14px" id="textField" hidden><label for="textIn">Đáp án / công thức</label>
+          <textarea id="textIn" placeholder="Ví dụ: $\overrightarrow{AB}=(2;-1;3)$ và $AB=\sqrt{14}$"></textarea>
+          <div class="count" id="count">0 ký tự</div>
+          <span class="lbl">Xem trước</span><div class="prev" id="prev2"></div></div>
+      </div>
+      <div class="panel">
+        <h2>Mã QR của bạn</h2>
+        <p class="hint" id="qrHint">Chưa có nội dung.</p>
+        <div class="qrbox" id="qrbox"><div class="ph">Mã QR sẽ hiện ở đây</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+window.MathJax={tex:{inlineMath:[['$','$']],displayMath:[['$$','$$']]},svg:{fontCache:'none'},startup:{typeset:false}};
+var pendingTypeset=[];
+function typeset(el){ if(window.MathJax&&MathJax.typesetPromise){ MathJax.typesetPromise([el]).catch(function(){}); } else { pendingTypeset.push(el); } }
+function mjLoaded(){ var l=pendingTypeset.splice(0); l.forEach(typeset); }
+</script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" onload="mjLoaded()"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(function(){
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==='class')e.className=v;else if(n==='text')e.textContent=v;else if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else e.setAttribute(n,v)}e.append(...k.filter(x=>x!=null&&x!==false));return e};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let db=null, assets=null, subs=[], liveId=null, formulaMode=false, shownKey='', keyOpen=false;
+
+/* ---------- Chế độ ---------- */
+const MODES=['chieu','quet','tao'];
+function currentMode(){
+  const m=location.hash.replace('#','');
+  if(MODES.includes(m))return m;
+  return window.innerWidth<700?'quet':'chieu';
+}
+function applyMode(){
+  const m=currentMode();
+  MODES.forEach(x=>{$('#m-'+x).hidden=x!==m});
+  $$('.nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
+  if(m==='quet')$('#tableIn').value||($('#tableIn').value=nextTable());
+}
+$$('.nav button').forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.mode}));
+window.addEventListener('hashchange',applyMode);
+
+/* ---------- Trạng thái đồng bộ ---------- */
+function setStatus(s){
+  const map={ok:'Đã đồng bộ với các thiết bị',slow:'Đang kết nối, dữ liệu có thể chưa mới nhất',err:'Mất kết nối đồng bộ',off:'Chưa đồng bộ: hãy mở trang khi đã đăng nhập'};
+  $('#status').dataset.s=s; $('#statusTxt').textContent=map[s];
+}
+
+/* ---------- Dữ liệu ---------- */
+const tlabel=s=>s&&s.table?(/^\d+$/.test(s.table)?'Bàn '+s.table:s.table):'Bài làm';
+function nextTable(){
+  let m=0; subs.forEach(s=>{if(/^\d+$/.test(s.table||''))m=Math.max(m,+s.table)});
+  return String(m+1);
+}
+function classify(t){
+  t=t.trim();
+  if(/^https:\/\//i.test(t)){
+    try{const u=new URL(t);return /(^|\.)(drive|docs)\.google\.com$/i.test(u.hostname)?'drive':'link'}catch(e){return 'text'}
+  }
+  return 'text';
+}
+function driveId(u){
+  const m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);
+  return m?m[1]:null;
+}
+async function publish(item){
+  const ref=await db.collection('subs').add(Object.assign({},item,{at:Date.now()}));
+  await db.doc('live/current').set({subId:ref.id,at:Date.now()});
+  return ref.id;
+}
+function showSub(id){ if(db) db.doc('live/current').set({subId:id,at:Date.now()}).catch(()=>{}); }
+
+async function initDb(){
+  try{ db=await (window.claude&&claude.use?claude.use('db'):null); }catch(e){db=null}
+  try{ assets=await (window.claude&&claude.use?claude.use('assets'):null); }catch(e){assets=null}
+  if(!db){setStatus('off');renderAll();return}
+  const timer=setTimeout(()=>setStatus('slow'),10000);
+  db.collection('subs').orderBy('at','asc').limit(300).onSnapshot(s=>{
+    clearTimeout(timer);
+    subs=s.docs.map(d=>Object.assign({id:d.id},d.data()));
+    setStatus(s.metadata.fromCache?'slow':'ok');
+    renderAll();
+  },e=>{clearTimeout(timer);setStatus('err')});
+  db.doc('live/current').onSnapshot(s=>{
+    liveId=s.exists?(s.data().subId||null):null;
+    renderAll();
+  },()=>{});
+}
+
+/* ---------- Màn chiếu ---------- */
+function renderChips(){
+  const box=$('#chips'); box.replaceChildren();
+  subs.forEach(s=>box.append(h('button',{type:'button',class:'chip','aria-pressed':String(s.id===liveId),text:tlabel(s),onclick:()=>showSub(s.id)})));
+  if(!subs.length)box.append(h('span',{class:'lbl',text:'Chưa có bàn nào'}));
+}
+function step(d){
+  if(!subs.length)return;
+  let i=subs.findIndex(s=>s.id===liveId); if(i<0)i=d>0?-1:0;
+  const n=subs[(i+d+subs.length)%subs.length]; showSub(n.id);
+}
+$('#prev').addEventListener('click',()=>step(-1));
+$('#next').addEventListener('click',()=>step(1));
+document.addEventListener('keydown',e=>{
+  if(currentMode()!=='chieu'||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key==='ArrowRight')step(1); if(e.key==='ArrowLeft')step(-1);
+});
+$('#keyBtn').addEventListener('click',()=>{
+  keyOpen=!keyOpen; $('#key').hidden=!keyOpen; $('#board').classList.toggle('withkey',keyOpen);
+  $('#keyBtn').setAttribute('aria-pressed',String(keyOpen)); if(keyOpen)typeset($('#key'));
+});
+$('#fsBtn').addEventListener('click',()=>{
+  const el=document.documentElement;
+  try{ if(document.fullscreenElement)document.exitFullscreen(); else el.requestFullscreen().catch(()=>{}); }catch(e){}
+});
+
+function fallbackCard(url,why){
+  const c=h('div',{class:'card'});
+  c.append(h('p',{text:why}));
+  if(/^https:\/\//i.test(url)){
+    c.append(h('p',{class:'url',text:url}));
+    c.append(h('a',{class:'btn primary',href:url,target:'_blank',rel:'noopener noreferrer',text:'Mở bài làm trong tab mới'}));
+  }
+  return c;
+}
+function renderStage(){
+  const s=subs.find(x=>x.id===liveId);
+  const key=(s?s.id+'|'+s.content:'none')+'|'+formulaMode;
+  if(key===shownKey)return; shownKey=key;
+  const head=$('#sthead'), stage=$('#stage'); head.replaceChildren(); stage.replaceChildren();
+  if(!s){
+    stage.append(h('div',{class:'empty'},
+      h('h3',{text:'Chưa có bài nào được chiếu'}),
+      h('p',{text:'Mở cùng đường link này trên điện thoại, chọn "Quét QR" rồi chụp mã của học sinh. Bài làm sẽ hiện ở đây.'})));
+    return;
+  }
+  head.append(h('h2',{text:tlabel(s)}), h('span',{class:'tag',text:{drive:'Google Drive',link:'Liên kết',text:'Văn bản',photo:'Ảnh chụp'}[s.kind]||'Bài làm'}));
+  if(s.kind==='text'){
+    head.append(h('button',{type:'button',class:'btn',text:formulaMode?'Hiện như văn bản':'Hiện như công thức',onclick:()=>{formulaMode=!formulaMode;renderStage()}}));
+    const big=h('div',{class:'big'});
+    const hasMath=s.content.includes('$');
+    if(hasMath||!formulaMode){ big.textContent=s.content; }
+    else{ s.content.split('\n').filter(l=>l.trim()).forEach(l=>big.append(h('div',{class:'ln',text:'$$'+l.trim()+'$$'}))); }
+    stage.append(big); typeset(big);
+  }else if(s.kind==='photo'){
+    stage.append(h('img',{class:'work',src:'/_blob/'+encodeURIComponent(s.content),alt:'Bài làm '+tlabel(s)}));
+  }else if(s.kind==='drive'){
+    const id=driveId(s.content);
+    if(/^https:\/\//i.test(s.content))head.append(h('a',{class:'btn',href:s.content,target:'_blank',rel:'noopener noreferrer',text:'Mở trong tab mới'}));
+    if(id){
+      const img=h('img',{class:'work',alt:'Bài làm '+tlabel(s),src:'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w2000'});
+      img.addEventListener('error',()=>{stage.replaceChildren(fallbackCard(s.content,'Trang này không hiển thị được ảnh trực tiếp từ Google Drive. Mở bài làm ở tab mới, hoặc dùng "Chụp ảnh bài làm" trên điện thoại để chiếu thẳng.'))});
+      stage.append(img);
+    }else stage.append(fallbackCard(s.content,'Đây là link thư mục hoặc link không có mã tệp, nên không xem trước được.'));
+  }else{
+    stage.append(fallbackCard(s.content,'Học sinh gửi một liên kết ngoài.'));
+  }
+}
+
+/* ---------- Danh sách trên điện thoại ---------- */
+function renderRecent(){
+  const ul=$('#recent'); ul.replaceChildren();
+  const list=subs.slice(-10).reverse();
+  $('#recentHint').textContent=list.length?'Mười bài gần nhất. Bấm "Chiếu" để đưa một bài lên màn hình.':'Chưa có bài nào.';
+  list.forEach(s=>{
+    const del=h('button',{type:'button',class:'btn',text:'Xóa'});
+    let armed=false,t;
+    del.addEventListener('click',()=>{
+      if(!armed){armed=true;del.textContent='Bấm lại để xóa';t=setTimeout(()=>{armed=false;del.textContent='Xóa'},3000);return}
+      clearTimeout(t); db&&db.doc('subs/'+s.id).delete().catch(()=>{});
+    });
+    ul.append(h('li',{},
+      h('span',{class:'who',text:tlabel(s)}),
+      h('span',{class:'pv',text:s.kind==='photo'?'Ảnh chụp':s.content}),
+      h('button',{type:'button',class:'btn'+(s.id===liveId?' primary':''),text:s.id===liveId?'Đang chiếu':'Chiếu',onclick:()=>showSub(s.id)}),
+      del));
+  });
+}
+function renderAll(){renderChips();renderStage();renderRecent()}
+
+/* ---------- Ảnh và đọc QR ---------- */
+async function loadBitmap(file){
+  try{return await createImageBitmap(file)}catch(e){}
+  const url=URL.createObjectURL(file);
+  try{
+    return await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  }finally{setTimeout(()=>URL.revokeObjectURL(url),5000)}
+}
+const bw=b=>b.width||b.naturalWidth, bh=b=>b.height||b.naturalHeight;
+async function decodeQR(file){
+  const bmp=await loadBitmap(file);
+  for(const max of [1280,800,1920,500]){
+    const sc=Math.min(1,max/Math.max(bw(bmp),bh(bmp)));
+    const w=Math.round(bw(bmp)*sc),hh=Math.round(bh(bmp)*sc);
+    const c=document.createElement('canvas'); c.width=w; c.height=hh;
+    const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(bmp,0,0,w,hh);
+    const r=jsQR(x.getImageData(0,0,w,hh).data,w,hh,{inversionAttempts:'attemptBoth'});
+    if(r){
+      try{return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(r.binaryData))}catch(e){return r.data}
+    }
+  }
+  return null;
+}
+async function toJpeg(file,max){
+  const bmp=await loadBitmap(file);
+  const sc=Math.min(1,max/Math.max(bw(bmp),bh(bmp)));
+  const c=document.createElement('canvas'); c.width=Math.round(bw(bmp)*sc); c.height=Math.round(bh(bmp)*sc);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',0.85));
+}
+function say(el,text,bad){el.hidden=false;el.dataset.k=bad?'bad':'ok';el.textContent=text}
+function bumpTable(){const v=$('#tableIn').value.trim(); $('#tableIn').value=/^\d+$/.test(v)?String(+v+1):nextTable()}
+
+$('#qrBtn').addEventListener('click',()=>$('#qrFile').click());
+$('#qrFile').addEventListener('change',async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f)return;
+  const msg=$('#scanMsg'); say(msg,'Đang đọc mã QR…');
+  if(!db){say(msg,'Chưa kết nối đồng bộ nên chưa gửi được lên màn chiếu.',true);return}
+  try{
+    const text=await decodeQR(f);
+    if(!text){say(msg,'Không đọc được mã. Chụp lại gần hơn, đủ sáng, mã nằm gọn trong ảnh.',true);return}
+    const kind=classify(text), table=$('#tableIn').value.trim();
+    await publish({table,kind,content:text.trim()});
+    say(msg,'Đã chiếu '+(table?tlabel({table})+': ':'')+text.trim().slice(0,120));
+    bumpTable();
+  }catch(err){say(msg,'Không gửi được lên màn chiếu. Kiểm tra mạng rồi thử lại.',true)}
+});
+$('#manualBtn').addEventListener('click',async()=>{
+  const t=$('#manual').value.trim(); if(!t)return;
+  try{
+    if(!db)throw 0;
+    await publish({table:$('#tableIn').value.trim(),kind:classify(t),content:t});
+    $('#manual').value=''; bumpTable();
+  }catch(e){}
+});
+$('#photoBtn').addEventListener('click',()=>$('#photoFile').click());
+$('#photoFile').addEventListener('change',async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f)return;
+  const msg=$('#photoMsg');
+  if(!db||!assets){say(msg,'Tài khoản này chưa có quyền lưu ảnh. Hãy dùng link Drive hoặc quét QR.',true);return}
+  say(msg,'Đang tải ảnh lên…');
+  try{
+    const blob=await toJpeg(f,1800);
+    const up=await assets.upload(blob);
+    await publish({table:$('#tableIn').value.trim(),kind:'photo',content:up.id});
+    say(msg,'Đã chiếu ảnh lên màn hình.'); bumpTable();
+  }catch(err){say(msg,'Không tải được ảnh. Thử chụp lại.',true)}
+});
+
+/* ---------- Tạo QR cho học sinh ---------- */
+function makeQR(text){
+  try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8']}catch(e){}
+  const q=qrcode(0,'M'); q.addData(text); q.make();
+  return q.createSvgTag({cellSize:8,margin:2,scalable:true});
+}
+function kindNow(){return $('input[name=kind]:checked').value}
+let prevTimer;
+function refreshMaker(){
+  const k=kindNow();
+  $('#driveField').hidden=k!=='drive'; $('#textField').hidden=k!=='text';
+  const val=(k==='drive'?$('#driveIn').value:$('#textIn').value).trim();
+  const box=$('#qrbox'), hint=$('#qrHint');
+  $('#count').textContent=$('#textIn').value.length+' ký tự';
+  if(k==='text'){
+    clearTimeout(prevTimer);
+    prevTimer=setTimeout(()=>{const p=$('#prev2');p.textContent=$('#textIn').value;typeset(p)},250);
+  }
+  if(!val){box.replaceChildren(h('div',{class:'ph',text:'Mã QR sẽ hiện ở đây'}));hint.textContent='Chưa có nội dung.';return}
+  if(k==='drive'&&classify(val)!=='drive'){box.replaceChildren(h('div',{class:'ph',text:'Hãy dán link bắt đầu bằng https://drive.google.com/'}));hint.textContent='Link chưa đúng dạng Google Drive.';return}
+  try{
+    box.innerHTML=makeQR(val);
+    hint.textContent='Đưa mã này cho giáo viên quét. Có thể chụp màn hình hoặc cho xem trực tiếp.';
+  }catch(e){
+    box.replaceChildren(h('div',{class:'ph',text:'Nội dung quá dài để tạo mã. Hãy rút gọn.'}));
+    hint.textContent='Mã QR chứa được khoảng 1000 ký tự.';
+  }
+}
+$$('input[name=kind]').forEach(r=>r.addEventListener('change',refreshMaker));
+$('#driveIn').addEventListener('input',refreshMaker);
+$('#textIn').addEventListener('input',refreshMaker);
+
+/* ---------- Khởi động ---------- */
+applyMode(); refreshMaker(); renderAll(); typeset($('.brand'));
+initDb();
+})();
+</script>
+
+</body></html>
