@@ -548,7 +548,7 @@ $('#qrFile').addEventListener('change',async e=>{
     const t=await decodeFile(f);
     if(!t){say(msg,'Không đọc được mã. Chụp lại gần hơn, đủ sáng.',true);return}
     lastText='';await handleCode(t);
-  }catch(err){say(msg,'Không đọc được ảnh này.',true)}
+    }catch(err){console.error(err);say(msg,'Không đọc được ảnh này: '+(err&&err.message||err),true)}
 });
 $('#manualBtn').addEventListener('click',async()=>{
   const t=$('#manual').value.trim();if(!t||!fb)return;
