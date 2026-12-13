@@ -277,6 +277,10 @@ body{overflow-x:hidden}
 @keyframes tpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
 @keyframes tshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
 @media (prefers-reduced-motion:reduce){.timer,.timer *,.btn.warn{animation:none!important}}
+.rotbox{position:relative;flex:none}
+.rotbox>img.work,.rotbox>iframe.drive{transition:transform .25s ease}
+.rotgrp{display:inline-flex;gap:6px}
+.rotgrp[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -716,6 +720,7 @@ $('#next').addEventListener('click',()=>step(1));
 document.addEventListener('keydown',e=>{
   if(currentMode()!=='chieu'||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
   if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1);
+  if((e.key==='r'||e.key==='R')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const b=document.getElementById(e.shiftKey?'rotL':'rotR');if(b)b.click()}
 });
 $('#keyBtn').addEventListener('click',()=>{
   keyOpen=!keyOpen;$('#keyBtn').setAttribute('aria-pressed',String(keyOpen));syncSide();
@@ -743,6 +748,56 @@ function fallbackCard(url,why){
     c.append(h('a',{class:'btn primary',href:url,target:'_blank',rel:'noopener noreferrer',text:'Mở tab mới'}));
   }
   return c;
+}
+/* ---------- Xoay ảnh trên màn chiếu ---------- */
+const ROT_ICON={
+  l:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>',
+  r:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>'
+};
+const loadRot=()=>{try{return JSON.parse(store.get('rot')||'{}')||{}}catch(e){return{}}};
+function saveRot(m){const k=Object.keys(m);if(k.length>60)k.slice(0,k.length-60).forEach(x=>delete m[x]);store.set('rot',JSON.stringify(m))}
+let rotRO=null;
+function setupRotation(stage,head,key){
+  if(rotRO){rotRO.disconnect();rotRO=null}
+  const el=stage.querySelector('img.work, iframe.drive');
+  if(!el)return;
+  const isImg=el.tagName==='IMG';
+  const box=h('div',{class:'rotbox'});el.replaceWith(box);box.append(el);
+  let ang=+loadRot()[key]||0;
+  function fit(){
+    if(!box.isConnected)return;
+    const cs=getComputedStyle(stage);
+    const aw=Math.max(60,stage.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight));
+    const ah=Math.max(60,stage.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom));
+    const turned=Math.abs(ang)%180!==0;
+    let bw,bh,w,hh;
+    if(isImg){
+      const nw=el.naturalWidth,nh=el.naturalHeight;if(!nw||!nh)return;
+      const vw=turned?nh:nw,vh=turned?nw:nh,sc=Math.min(aw/vw,ah/vh,1);
+      bw=vw*sc;bh=vh*sc;w=nw*sc;hh=nh*sc;
+    }else{
+      bw=aw;bh=ah;w=turned?ah:aw;hh=turned?aw:ah;
+    }
+    box.style.width=bw+'px';box.style.height=bh+'px';
+    const st=el.style;
+    st.maxWidth='none';st.maxHeight='none';st.width=w+'px';st.height=hh+'px';
+    st.position='absolute';st.left='50%';st.top='50%';
+    st.transform='translate(-50%,-50%) rotate('+ang+'deg)';
+  }
+  function turn(d){
+    ang+=d;
+    const m=loadRot(),v=((ang%360)+360)%360;
+    if(v)m[key]=v;else delete m[key];
+    saveRot(m);fit();
+  }
+  const mk=(id,title,d,icon)=>{const b=h('button',{type:'button',class:'btn ico',title,id,onclick:()=>turn(d)});b.setAttribute('aria-label',title);b.innerHTML=icon;return b};
+  const grp=h('span',{class:'rotgrp'},mk('rotL','Xoay trái 90° (Shift+R)',-90,ROT_ICON.l),mk('rotR','Xoay phải 90° (R)',90,ROT_ICON.r));
+  head.append(grp);
+  if(isImg){
+    el.addEventListener('error',()=>{grp.hidden=true});
+    if(el.complete&&el.naturalWidth)fit();else el.addEventListener('load',fit);
+  }else fit();
+  if(window.ResizeObserver){rotRO=new ResizeObserver(fit);rotRO.observe(stage)}
 }
 function renderStage(){
   const s=subs.find(x=>x.id===liveId);
@@ -785,6 +840,7 @@ function renderStage(){
     });
     stage.append(img);
   }
+  if(s.kind!=='text')setupRotation(stage,head,s.id+'|'+s.at);
   const del=h('button',{type:'button',class:'btn danger',text:'Xóa nhóm'});
   let armed=false,t;
   del.addEventListener('click',()=>{
