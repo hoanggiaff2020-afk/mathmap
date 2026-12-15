@@ -1,0 +1,36 @@
+// TỆP CÂU HỎI - Khởi động: Bản đồ kiến thức Oxyz
+// Quy tắc: mỗi câu bắt đầu bằng "Câu N:". Dòng "Đáp án:" là đáp án của câu đó.
+// Công thức đặt trong $...$ (cùng dòng). Dòng bắt đầu bằng // là ghi chú.
+
+Câu 1: Trong không gian $Oxyz$, cho hai vectơ $\vec a=(x;y;z)$ và $\vec b=(x';y';z')$ và số thực $k$. Phép cộng hai vectơ: $\vec a+\vec b=\ ...$
+Đáp án: $\vec a+\vec b=(x+x';\,y+y';\,z+z')$
+
+Câu 2: Phép trừ hai vectơ: $\vec a-\vec b=\ ...$
+Đáp án: $\vec a-\vec b=(x-x';\,y-y';\,z-z')$
+
+Câu 3: Phép nhân một số với một vectơ: $k\vec a=\ ...$
+Đáp án: $k\vec a=(kx;\,ky;\,kz)$
+
+Câu 4: Điều kiện hai vectơ cùng phương: vectơ $\vec a=(x;y;z)$ cùng phương với $\vec b=(x';y';z')\ne\vec 0$ khi và chỉ khi tồn tại số thực $k$ sao cho: $...$
+Đáp án: $\vec a=k\vec b$
+
+Câu 5: Tích vô hướng của hai vectơ: $\vec a\cdot\vec b=\ ...$
+Đáp án: $\vec a\cdot\vec b=xx'+yy'+zz'$
+
+Câu 6: Điều kiện hai vectơ vuông góc: $\vec a\perp\vec b\Leftrightarrow\ ...$
+Đáp án: $\vec a\perp\vec b\Leftrightarrow\vec a\cdot\vec b=0\Leftrightarrow xx'+yy'+zz'=0$
+
+Câu 7: Độ dài của vectơ $\vec a$ là: $|\vec a|=\ ...$
+Đáp án: $|\vec a|=\sqrt{x^2+y^2+z^2}$
+
+Câu 8: Góc giữa hai vectơ: $\cos(\vec a,\vec b)=\ ...$
+Đáp án: $\cos(\vec a,\vec b)=\dfrac{\vec a\cdot\vec b}{|\vec a|\cdot|\vec b|}=\dfrac{xx'+yy'+zz'}{\sqrt{x^2+y^2+z^2}\cdot\sqrt{x'^2+y'^2+z'^2}}$
+
+Câu 9: Trong không gian $Oxyz$, cho ba điểm không thẳng hàng $A(x_A;y_A;z_A)$, $B(x_B;y_B;z_B)$ và $C(x_C;y_C;z_C)$. Tọa độ trung điểm $I$ của đoạn thẳng $AB$ là: $I=\ ...$
+Đáp án: $I\left(\dfrac{x_A+x_B}{2};\,\dfrac{y_A+y_B}{2};\,\dfrac{z_A+z_B}{2}\right)$
+
+Câu 10: Tọa độ trọng tâm $G$ của tam giác $ABC$ là: $G=\ ...$
+Đáp án: $G\left(\dfrac{x_A+x_B+x_C}{3};\,\dfrac{y_A+y_B+y_C}{3};\,\dfrac{z_A+z_B+z_C}{3}\right)$
+
+Câu 11: Khoảng cách giữa hai điểm $A(x_A;y_A;z_A)$ và $B(x_B;y_B;z_B)$ là: $AB=\ ...$
+Đáp án: $AB=\sqrt{(x_B-x_A)^2+(y_B-y_A)^2+(z_B-z_A)^2}$
